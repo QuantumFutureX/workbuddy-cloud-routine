@@ -22,7 +22,7 @@
 | --- | --- |
 | 部署说明和两份提示词 | 本仓库。若部署者没权限访问仓库，可由有权限的人提供说明和提示词。 |
 | 实际运行的 `wb-helper` 脚本 | 来自本仓库的 [vendor/wb-helper](vendor/wb-helper/)。此前安装的原版应先备份，再用本项目版本替换。 |
-| 取得两种 token 和写入本机配置 | 使用项目中的的本机凭证程序取得两种 token，再交给本仓库的 [凭证写入工具](tools/write_wb_credentials.py)。 |
+| 取得两种 token 和写入本机配置 | 使用项目中的的本机凭证程序 refresh_token.py 取得两种 token，再交给本仓库的 [凭证写入工具](tools/write_wb_credentials.py)。 |
 | 凭证文件、安装包（bundle）和引导脚本（bootstrap） | 在部署者的电脑上生成或打包，再上传到部署者本人 WorkBuddy「我的资料」。凭证禁止从 GitHub 下载，也禁止上传到 GitHub。 |
 | 云端每次运行使用的文件 | 从部署者本人的 WorkBuddy 资料库取得，不从本仓库或 GitHub Raw 下载。 |
 
