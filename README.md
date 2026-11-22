@@ -22,8 +22,8 @@
 | --- | --- |
 | 部署说明和两份提示词 | 本仓库。若部署者没权限访问仓库，可由有权限的人提供说明和提示词。 |
 | 实际运行的 `wb-helper` 脚本 | 来自本仓库的 [vendor/wb-helper](vendor/wb-helper/)。此前安装的原版应先备份，再用本项目版本替换。 |
-| 取得两种 token 和写入本机配置 | 使用你自己的本机凭证程序取得两种 token，再交给本仓库的 [凭证写入工具](tools/write_wb_credentials.py)。原项目的本机取证方法未收录。 |
-| 凭证文件、安装包（bundle）和引导脚本（bootstrap） | 在部署者的电脑上生成或打包，再上传到部署者本人 WorkBuddy「我的资料」。凭证不会从 GitHub 下载，也不应上传到 GitHub。 |
+| 取得两种 token 和写入本机配置 | 使用项目中的的本机凭证程序取得两种 token，再交给本仓库的 [凭证写入工具](tools/write_wb_credentials.py)。 |
+| 凭证文件、安装包（bundle）和引导脚本（bootstrap） | 在部署者的电脑上生成或打包，再上传到部署者本人 WorkBuddy「我的资料」。凭证禁止从 GitHub 下载，也禁止上传到 GitHub。 |
 | 云端每次运行使用的文件 | 从部署者本人的 WorkBuddy 资料库取得，不从本仓库或 GitHub Raw 下载。 |
 
 项目版本与内置 `wb-helper` 及打包产物版本独立。更新仓库不会自动升级本机安装或改动云端任务。Git、Bash、Python 和 WorkBuddy 本身仍由用户环境提供。
@@ -31,7 +31,7 @@
 ## 致谢与上游许可
 
 - 感谢 [ruilin365/WorkBuddy-helper](https://github.com/ruilin365/WorkBuddy-helper) 提供 `wb-helper` 的云端签到、资料库传包、凭证读写和部署流程。本项目以其 1.8.4 为基线，移除了本机凭证获取脚本及调用，保留 [Apache License 2.0](vendor/wb-helper/LICENSE) 和[来源记录](vendor/wb-helper.source.json)。
-- 感谢 [FXmonkey/workbuddy_auto_checkin](https://github.com/FXmonkey/workbuddy_auto_checkin) 提供本机凭证准备的备用思路。实践中另外修改了本地副本，才同时取得 access token 和 refresh token。未核实到该项目明确适用的开源许可证；本仓库只链接和概述其思路，不复制、改编分发其脚本，也不分发本地修改版。
+- 感谢 [FXmonkey/workbuddy_auto_checkin](https://github.com/FXmonkey/workbuddy_auto_checkin) 提供本机凭证准备的备用思路。
 
 此项目由社区独立整理，与 WorkBuddy 官方无隶属关系。仓库不保存用户凭证、登录日志或本机生成的安装包。
 
