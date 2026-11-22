@@ -44,9 +44,9 @@ WB_ALLOW_AUTO_REFRESH=0 bash scripts/check_local_creds.sh
 
 若自己的程序找不到 WorkBuddy，可先从快捷方式的「打开文件所在的位置」确认安装目录；Agent 只需询问大致文件夹，例如「D 盘 Apps 里的 WorkBuddy 文件夹」。access token 用于签到，refresh token 用于续期；缺一项就先停在本机准备阶段。
 
-### 已有自己的本机取证程序
+### 从已有的本机凭证来源导入
 
-如果你自己的程序已经在内存里拿到了两种 token，可调用本仓库 [write_wb_credentials.py](../tools/write_wb_credentials.py) 的 `write_credentials(access_token, refresh_token)`，取代原来打印 token 的代码。也可由本机程序通过标准输入传给 `python tools/write_wb_credentials.py`：JSON 键为 `access_token`、`refresh_token`，`user_id` 可省略（默认用 access token 的 `sub`）。不要把实际值粘贴进命令或聊天。写入工具不负责登录或取证，也不联网。
+如果获授权的本机程序已经在内存里拿到了两种 token，可调用本仓库 [write_wb_credentials.py](../tools/write_wb_credentials.py) 的 `write_credentials(access_token, refresh_token)`，取代原来打印 token 的代码。也可由本机程序通过标准输入传给 `python tools/write_wb_credentials.py`：JSON 键为 `access_token`、`refresh_token`，`user_id` 可省略（默认用 access token 的 `sub`）。不要把实际值粘贴进命令或聊天。写入工具不联网，不负责登录、获取或解密凭证；如果还没有有效的两种 token，在这一步停止，不生成或上传不完整的凭证文件。
 
 默认写入 `~/.workbuddy/skills/wb-helper/config/` 下的 `token`、`refresh_token` 和 `user_id`，不显示凭证内容。已有文件时默认停止；要更新同账号凭证，先暂停并行续期，明确指定 `--replace`（函数参数为 `replace=True`）。Windows 应使用当前用户私有目录及权限；不要指定共享目录。写完再执行本节开头的检查，确认可用后进入第三步。
 
