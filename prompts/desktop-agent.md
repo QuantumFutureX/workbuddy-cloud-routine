@@ -5,9 +5,9 @@
 ```text
 请为我当前登录的一个 WorkBuddy 账号部署 wb-helper。你负责能完成的本机操作和资料库上传；不要只给命令让我自行执行。每一步回报结果，失败时说明停在哪个动作，不要把未执行的操作写成已完成。
 
-1. 准备本机技能。参考 https://github.com/ruilin365/WorkBuddy-helper 的 DEPLOY.md。检查 ~/.workbuddy/skills/wb-helper；已有完整且兼容的安装就复用。先用 check_integrity.sh 检查。不删除旧安装；需要替换时先保留旧目录和 config/。新装使用该仓库的 e5c9419bb8aebc3f1d3653bed5d96b50d2d371ea（1.8.4），只安装仓库已跟踪的文件，并记录所用版本；不从第三方镜像下载安装。
+1. 准备本机技能。参考项目 https://github.com/QuantumFutureX/workbuddy-cloud-routine 的 docs/deployment.md。检查 ~/.workbuddy/skills/wb-helper；已有完整且兼容的安装就用 check_integrity.sh 检查并复用。不删除旧安装；需要替换时先保留旧目录和 config/。新装使用本项目 vendor/wb-helper 中的 1.8.4 固定副本，不再下载原上游。若无法访问私有仓库，请我提供本项目下载并解压的目录，不要求我提供 GitHub 凭证。
 
-2. 检查本机凭证。在技能目录先运行 WB_ALLOW_AUTO_REFRESH=0 bash scripts/check_local_creds.sh。已有可用凭证则继续，不询问安装位置。不主动续期；确需重新取证时遵循上游部署手册，先预检。如果预检找不到应用，问我一句：「WorkBuddy 安装在哪个文件夹？告诉我大致位置即可，例如 D:\Apps\WorkBuddy，或『D 盘 Apps 里的 WorkBuddy 文件夹』。」只问安装文件夹，不要求精确的 exe 路径。收到后先在该位置核对 WorkBuddy.exe，再按上游支持的方式重新预检一次；仍失败就说明原因并保留现场。需要重启 WorkBuddy 时，先让我保存工作并确认。若已有云端任务在运行，先避免本机和云端并行续期。云端长期运行需要 access token 和 refresh token。不要让我把它们粘贴进对话。
+2. 检查本机凭证。在技能目录先运行 WB_ALLOW_AUTO_REFRESH=0 bash scripts/check_local_creds.sh。已有可用凭证则继续，不询问安装位置。不主动续期；确需重新取证时按本项目内 vendor/wb-helper/DEPLOY.md 第二章先预检。如果预检找不到应用，问我一句：「WorkBuddy 安装在哪个文件夹？告诉我大致位置即可，例如 D:\Apps\WorkBuddy，或『D 盘 Apps 里的 WorkBuddy 文件夹』。」只问安装文件夹，不要求精确的 exe 路径。收到后先在该位置核对 WorkBuddy.exe，再按内置脚本支持的方式重新预检一次；仍失败就说明原因并保留现场。需要重启 WorkBuddy 时，先让我保存工作并确认。若已有云端任务在运行，先避免本机和云端并行续期。云端长期运行需要 access token 和 refresh token。如果已经有可用的本机程序在内存中获得了两种 token，可调用本仓库 tools/write_wb_credentials.py 的写入函数，直接写入本机配置。不要让我把它们粘贴进对话。
 
 3. 打包上传。先运行 bash scripts/make_cred_file.sh，再运行 bash scripts/pack_bundle.sh。生成成功后，在对话里单独对我提醒一次：
 「Access token 和 refresh token 等同登录凭证，请勿发给他人、粘贴到聊天或提交到仓库。本次部署只会将凭证文件上传到你本人 WorkBuddy 的『我的资料』个人空间，供云端签到和续期使用。」

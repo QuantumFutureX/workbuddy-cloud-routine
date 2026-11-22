@@ -1,10 +1,10 @@
 # wb云端日常
 
-**指南版本：v0.1.0** · 上游执行基线：`wb-helper` 1.8.4
+**项目版本：v1.0.0** · 内置执行基线：`wb-helper` 1.8.4
 
 这是面向 WorkBuddy 用户的非官方配置笔记。仓库名为 `workbuddy-cloud-routine`，提供云端定时任务的部署步骤、提示词和排错方法。
 
-把个人账号的积分签到、成长打卡、猫猫旅行和连续奖励状态检查交给 WorkBuddy 云端任务。实际执行由上游 `wb-helper` 负责；本仓库只提供部署说明和提示词。
+把个人账号的积分签到、成长打卡、猫猫旅行和连续奖励状态检查交给 WorkBuddy 云端任务。本仓库提供部署说明、提示词，以及完整的 `wb-helper` 固定副本。安装不依赖上游 GitHub 仓库继续存在。
 
 ## 开始部署
 
@@ -19,18 +19,19 @@
 | 文件 | 来源 |
 | --- | --- |
 | 部署说明和两份提示词 | 本仓库。若部署者没权限访问仓库，可由有权限的人提供说明和提示词。 |
-| 实际运行的 `wb-helper` 脚本 | 已有兼容安装时复用；首次安装从 ruilin365 的上游仓库获取，按部署手册检出指定提交。 |
+| 实际运行的 `wb-helper` 脚本 | 来自本仓库的 [vendor/wb-helper](vendor/wb-helper/)。已有兼容安装可复用。 |
+| 将已有的两种 token 写入本机配置 | 使用本仓库的 [凭证写入工具](tools/write_wb_credentials.py)，或直接使用内置 `wb-helper` 的本机凭证准备流程。 |
 | 凭证文件、安装包（bundle）和引导脚本（bootstrap） | 在部署者的电脑上生成或打包，再上传到部署者本人 WorkBuddy「我的资料」。凭证不会从 GitHub 下载，也不应上传到 GitHub。 |
 | 云端每次运行使用的文件 | 从部署者本人的 WorkBuddy 资料库取得，不从本仓库或 GitHub Raw 下载。 |
 
-指南版本与上游及打包产物的版本独立。更新本指南不会自动升级已安装的 `wb-helper` 或改动现有云端任务。
+项目版本与内置 `wb-helper` 及打包产物版本独立。更新仓库不会自动升级本机安装或改动云端任务。Git、Bash、Python 和 WorkBuddy 本身仍由用户环境提供。
 
 ## 致谢与上游许可
 
-- 感谢 [ruilin365/WorkBuddy-helper](https://github.com/ruilin365/WorkBuddy-helper) 提供 `wb-helper` 的云端签到、资料库传包、凭证读写和部署流程。本指南参考的 1.8.4 提交采用 [Apache License 2.0](https://github.com/ruilin365/WorkBuddy-helper/blob/e5c9419bb8aebc3f1d3653bed5d96b50d2d371ea/LICENSE)。如将来分发其材料或修改版，应遵循许可条款，随附许可证、保留适用声明、标明改动，并在上游提供 `NOTICE` 时按规定随附相应内容。
+- 感谢 [ruilin365/WorkBuddy-helper](https://github.com/ruilin365/WorkBuddy-helper) 提供 `wb-helper` 的云端签到、资料库传包、凭证读写和部署流程。仓库内保留了其 1.8.4 提交的原样副本和 [Apache License 2.0](vendor/wb-helper/LICENSE)，[来源记录](vendor/wb-helper.source.json) 可用于核对具体提交。
 - 感谢 [FXmonkey/workbuddy_auto_checkin](https://github.com/FXmonkey/workbuddy_auto_checkin) 提供本机凭证准备的备用思路。实践中另外修改了本地副本，才同时取得 access token 和 refresh token。未核实到该项目明确适用的开源许可证；本仓库只链接和概述其思路，不复制、改编分发其脚本，也不分发本地修改版。
 
-本仓库仅收录自行编写的部署说明和提示词，不打包两个上游的脚本、文档或产物。实际使用 `wb-helper` 时，由用户或其 Agent 从上游取得。此项目由社区独立整理，与 WorkBuddy 官方无隶属关系。
+此项目由社区独立整理，与 WorkBuddy 官方无隶属关系。仓库不保存用户凭证、登录日志或本机生成的安装包。
 
 ## 验证状态
 

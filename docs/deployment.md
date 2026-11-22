@@ -6,23 +6,24 @@
 
 需要已登录的 WorkBuddy 桌面端、同账号可用的「我的资料」和「云端工作」，以及 Git、Bash 和 Python 3。Windows 用 Git Bash 执行命令。
 
-先检查 `~/.workbuddy/skills/wb-helper`。已存在时先在原目录运行完整性检查；通过就复用。若缺文件或需要更新，先保留旧目录，特别是 `config/`，再按照 [上游部署手册](https://github.com/ruilin365/WorkBuddy-helper/blob/main/DEPLOY.md) 安装核对过的版本。不要照搬删除旧目录的命令。首次安装先在临时工作目录取得源仓库：
+先检查 `~/.workbuddy/skills/wb-helper`。已有兼容安装且完整性检查通过就复用。若需替换，先保留旧目录和 `config/`；下面的新装命令遇到已存在的目标目录会停止。首次安装只获取本项目：
 
 ```bash
-git clone --no-checkout https://github.com/ruilin365/WorkBuddy-helper.git &&
-  cd WorkBuddy-helper &&
-  git checkout --detach e5c9419bb8aebc3f1d3653bed5d96b50d2d371ea
+git clone https://github.com/QuantumFutureX/workbuddy-cloud-routine.git &&
+  cd workbuddy-cloud-routine
 ```
 
-核对来源和 `SKILL.md` 的版本（本指南基线为 **1.8.4**）。仍在干净检出目录执行，命令只导出已跟踪的文件：
+在仓库根目录运行以下命令，只安装 Git 记录的内置 **1.8.4** 文件：
 
 ```bash
 target="$HOME/.workbuddy/skills/wb-helper"
 set -o pipefail
 test ! -e "$target" &&
   mkdir -p "$target" &&
-  (git archive HEAD | tar -xf - -C "$target")
+  (git archive HEAD:vendor/wb-helper | tar -xf - -C "$target")
 ```
+
+如果 Agent 无法访问私有仓库，可由有权限的用户从本仓库下载 ZIP、解压后交给 Agent。先确认目标目录不存在，再把解压目录里的 `vendor/wb-helper/` 完整复制到上述技能目录，包括隐藏文件。无需访问原上游，也不要发送 GitHub 凭证。
 
 进入安装目录并检查，检查失败就停在本步：
 
@@ -39,9 +40,15 @@ bash scripts/check_integrity.sh
 WB_ALLOW_AUTO_REFRESH=0 bash scripts/check_local_creds.sh
 ```
 
-通过就复用。如果需要授权刷新或重新取证，按 [上游部署手册第二章](https://github.com/ruilin365/WorkBuddy-helper/blob/main/DEPLOY.md#二本机取凭证) 操作。原取证预检失败就保留现场；确实需要重启应用时，先保存工作。既有云端任务在运行时，不要同时在本机和云端各自续期同一份凭证；续期会轮换 refresh token。
+通过就复用。如果需要授权刷新或重新取证，参照[仓库内的原版部署手册第二章](../vendor/wb-helper/DEPLOY.md#二本机取凭证)；之后回到本指南完成上传和云端创建。内置 `wb-helper` 自动取证成功后会直接写入本机配置。预检失败就保留现场；确实需要重启应用时，先保存工作。既有云端任务在运行时，不要同时在本机和云端各自续期同一份凭证；续期会轮换 refresh token。
 
-如果预检报「未定位到 WorkBuddy.exe」，Agent 应问用户 WorkBuddy 大致装在哪个文件夹，例如「D 盘 Apps 里的 WorkBuddy 文件夹」，然后到该位置核对 `WorkBuddy.exe`。手动部署时，可从 WorkBuddy 快捷方式的「打开文件所在的位置」确认安装文件夹。确认位置后，只按上游支持的方式再预检一次；如果上游仍无法使用该路径，报告仍卡在本机取证，不强行重启应用。此前 D 盘安装遇到此问题，后来参考 FXmonkey 的项目，用另行修改的本地副本补齐 refresh token，再导入 `wb-helper`。本仓库不分发取证脚本。长期云端运行使用两种凭证：access token 用于签到，refresh token 用于续期。只取得前者时不要写成已支持自动续期。
+如果预检报「未定位到 WorkBuddy.exe」，Agent 应问用户 WorkBuddy 大致装在哪个文件夹，例如「D 盘 Apps 里的 WorkBuddy 文件夹」，然后到该位置核对 `WorkBuddy.exe`。手动部署时，可从 WorkBuddy 快捷方式的「打开文件所在的位置」确认安装文件夹。确认位置后，只按内置脚本支持的方式再预检一次；如果仍无法使用该路径，报告仍卡在本机取证，不强行重启应用。长期云端运行使用两种凭证：access token 用于签到，refresh token 用于续期。只取得前者时不要写成已支持自动续期。
+
+### 已有自己的本机取证程序
+
+如果你自己的程序已经在内存里拿到了两种 token，可调用本仓库 [write_wb_credentials.py](../tools/write_wb_credentials.py) 的 `write_credentials(access_token, refresh_token)`，取代原来打印 token 的代码。也可由本机程序通过标准输入传给 `python tools/write_wb_credentials.py`：JSON 键为 `access_token`、`refresh_token`，`user_id` 可省略（默认用 access token 的 `sub`）。不要把实际值粘贴进命令或聊天。写入工具不负责登录或取证，也不联网。
+
+默认写入 `~/.workbuddy/skills/wb-helper/config/` 下的 `token`、`refresh_token` 和 `user_id`，不显示凭证内容。已有文件时默认停止；要更新同账号凭证，先暂停并行续期，明确指定 `--replace`（函数参数为 `replace=True`）。Windows 应使用当前用户私有目录及权限；不要指定共享目录。写完再执行本节开头的检查，确认可用后进入第三步。
 
 ## 3. 打包、上传和复查
 
