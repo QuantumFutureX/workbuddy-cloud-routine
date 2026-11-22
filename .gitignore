@@ -1,0 +1,6 @@
+/config/
+/dist/
+/logs/
+/.env
+/.env.*
+*sandbox-creds-WB2*
