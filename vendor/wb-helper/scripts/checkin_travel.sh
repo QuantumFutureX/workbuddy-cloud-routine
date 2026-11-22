@@ -1,4 +1,5 @@
 #!/bin/bash
+# Modified by wb cloud routine: remove local credential acquisition and keep runtime refresh.
 # WorkBuddy 猫猫旅行（成长中心 · 派猫猫旅行）
 # 原理：派猫出门旅行（POST depart），1~4 小时后回家（state=arrived），
 #       领取带回的积分礼物（POST claim，5~10 积分）；领完后状态回到 idle，可再派下一段。
@@ -63,11 +64,10 @@ import json, base64
 p = '$TOKEN'.split('.')[1]
 p += '=' * (-len(p) % 4)
 print(json.loads(base64.urlsafe_b64decode(p))['exp'])
-" 2>/dev/null) || fail "token 格式异常，请重新提取"
+" 2>/dev/null) || fail "token 格式异常，请使用自己的本机凭证工具更新凭证"
 NOW=$(date +%s)
 # token 已过期或 3 天内将过期：自动续期
-# 优先用保存的 refresh token 直接调接口（不碰 App）；失败才走 extract_token.sh 读本地凭证文件兜底
-EXTRACT="$DIR/scripts/extract_token.sh"
+# 只用已配置的 refresh token 续期；失败后停止。
 REFRESH="$DIR/scripts/refresh_token.sh"
 if [ $((EXP - NOW)) -lt 259200 ]; then
   if [ "${WB_REFRESH_TRIED:-0}" != "1" ] && [ "${WB_ALLOW_AUTO_REFRESH:-1}" != "0" ]; then
@@ -76,13 +76,9 @@ if [ $((EXP - NOW)) -lt 259200 ]; then
       log "已通过 refresh token 续期"
       exec env WB_REFRESH_TRIED=1 bash "$0" "$@"
     fi
-    if [ -f "$EXTRACT" ] && bash "$EXTRACT" >>"$LOG" 2>&1; then
-      log "凭证重建成功"
-      exec env WB_REFRESH_TRIED=1 bash "$0" "$@"
-    fi
-    fail "token 自动续期失败，请打开 WorkBuddy 确认登录态后手动运行 scripts/extract_token.sh"
+    fail "token 自动续期失败，请使用自己的本机凭证工具更新凭证"
   fi
-  fail "token 已过期（$(fmtdate "$EXP")），请运行 scripts/extract_token.sh 重新提取"
+  fail "token 已过期（$(fmtdate "$EXP")），请使用自己的本机凭证工具更新凭证"
 fi
 
 api() { # $1=method(GET/POST) $2=path $3=POST body（可选）；网络失败/5xx 重试 3 次，业务错误不重试
@@ -144,12 +140,9 @@ print('OK|%s|%s|%s|%s|%s|%s|%s' % (
         if [ -f "$REFRESH" ] && bash "$REFRESH" >>"$LOG" 2>&1; then
           exec env WB_REFRESH_TRIED=1 bash "$0" "$@"
         fi
-        if [ -f "$EXTRACT" ] && bash "$EXTRACT" >>"$LOG" 2>&1; then
-          exec env WB_REFRESH_TRIED=1 bash "$0" "$@"
-        fi
-        fail "token 失效且自动续期失败，请打开 WorkBuddy 确认登录态后手动运行 scripts/extract_token.sh"
+        fail "token 失效且自动续期失败，请使用自己的本机凭证工具更新凭证"
       fi
-      fail "token 已失效（${STATE}），请运行 scripts/extract_token.sh 重新提取"
+      fail "token 已失效（${STATE}），请使用自己的本机凭证工具更新凭证"
     fi
     fail "查询旅行状态失败：$STATE"
   fi

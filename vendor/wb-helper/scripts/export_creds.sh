@@ -1,4 +1,5 @@
 #!/bin/bash
+# Modified by wb cloud routine: remove local credential acquisition and keep runtime refresh.
 # 导出本机凭证串（用于小程序云端沙盒部署的数据交换）
 # 用法: export_creds.sh          输出一行 WB1:<base64> 凭证串，复制粘贴给沙盒 Agent
 # 凭证串内含 token/user_id/refresh_token（敏感！只允许粘贴到自己的沙盒会话，勿外传）
@@ -16,7 +17,7 @@ PY="$(command -v python3 || command -v python || command -v py)"
 
 for f in token user_id refresh_token; do
   [ -s "$CONFIG_DIR/$f" ] || {
-    echo "==> 缺少 $CONFIG_DIR/${f}，请先在装有 WorkBuddy 的本机运行 scripts/extract_token.sh" >&2
+    echo "==> 缺少 $CONFIG_DIR/${f}，请先使用自己的本机凭证工具准备配置" >&2
     exit 1
   }
 done

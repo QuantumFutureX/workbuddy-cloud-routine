@@ -1,4 +1,5 @@
 #!/bin/bash
+# Modified by wb cloud routine: remove local credential acquisition and keep runtime refresh.
 # 导入凭证串（小程序云端沙盒侧配套脚本，与本机 export_creds.sh 配对）
 # 用法:
 #   import_creds.sh '<WB1:xxxx 凭证串>'        参数传入（沙盒 Agent 直接调用）
@@ -69,7 +70,7 @@ try:
 except Exception:
     print('ERR|无法解析 token 有效期'); sys.exit(0)
 if exp - time.time() < 86400:
-    print('ERR|token 已过期或不足 1 天有效，请在本机重新运行 extract_token.sh + export_creds.sh')
+    print('ERR|token 已过期或不足 1 天有效，请在本机准备新凭证并重新上传')
     sys.exit(0)
 open(f'{cfg}/token', 'w').write(tok)
 open(f'{cfg}/user_id', 'w').write(uid)

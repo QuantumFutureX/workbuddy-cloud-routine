@@ -1,7 +1,8 @@
 #!/bin/bash
+# Modified by wb cloud routine: remove local credential acquisition and keep runtime refresh.
 # 凭证续期：用本地保存的长效凭证在线换取新的访问凭证（纯接口调用，不依赖桌面端运行）
 # 长效凭证每次续期会轮换，但旧值不作废，因此本机与云端可各自独立续期、互不影响。
-# 仅当长效凭证也失效（如用户在 App 中退出登录）时，才需要 extract_token.sh 重新生成。
+# 仅当长效凭证也失效（如用户在 App 中退出登录）时，才需要用自己的本机凭证工具更新。
 set -u
 
 # 解析脚本自身真实路径（兼容软链接、任意 cwd 调用），凭证目录随 skill 实际安装位置而定
@@ -17,7 +18,7 @@ RT_FILE="$CONFIG_DIR/refresh_token"
 PY="$(command -v python3 || command -v python || command -v py)"
 [ -n "$PY" ] || { echo "需要 python3/python/py，请先安装 Python 3" >&2; exit 1; }
 
-[ -f "$RT_FILE" ] || { echo "缺少 config/refresh_token，请运行 extract_token.sh 重建凭证" >&2; exit 1; }
+[ -f "$RT_FILE" ] || { echo "缺少 config/refresh_token，请使用自己的本机凭证工具更新凭证" >&2; exit 1; }
 RT=$(cat "$RT_FILE")
 OLD_TOKEN=$(cat "$TOKEN_FILE" 2>/dev/null || true)
 WB_UID=$(cat "$UID_FILE" 2>/dev/null || true)

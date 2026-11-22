@@ -1,4 +1,5 @@
 #!/bin/bash
+# Modified by wb cloud routine: remove local credential acquisition and keep runtime refresh.
 # WorkBuddy 每日签到（Buddy加油站）
 # 流程：查状态 -> 未签到则领取 -> 记录日志。幂等，重复执行无副作用。
 # 用法: checkin_credits.sh          正常签到（定时任务用）
@@ -12,7 +13,7 @@ MODE="${1:-claim}"
 SELF="${BASH_SOURCE[0]:-$0}"
 while [ -L "$SELF" ]; do SELF="$(readlink "$SELF")"; done
 DIR="$(cd "$(dirname "$SELF")/.." && pwd)" || { echo "无法定位 skill 根目录" >&2; exit 1; }
-# 本地运行策略（默认关闭自动兑换 / 凭证自取 / 凭证上云 / 本体自动更新）
+# 本地运行策略
 . "$DIR/scripts/_policy.sh"
 # 凭证目录：默认 skill 自身 config/（沙盒中即持久化目录）；WB_CONFIG_DIR 仅作显式覆盖
 CONFIG_DIR="${WB_CONFIG_DIR:-$DIR/config}"
@@ -44,24 +45,8 @@ PY="$(command -v python3 || command -v python || command -v py)"
 
 fail() { log "ERROR: $1"; notify "签到失败：$1"; exit 1; }
 
-# 无凭证（首次运行/未登录）：自动拉起初始化流程，每天最多一次（避免 3 小时兜底任务反复重启 App）
-if [ ! -f "$TOKEN_FILE" ]; then
-  # 运行策略：缺少凭证时的自动获取默认关闭（该链路会重启 WorkBuddy 并开调试端口）
-  if [ "${WB_ALLOW_SELF_FETCH:-0}" != "1" ]; then
-    fail "缺少 config/token。云端沙盒请先运行 scripts/fetch_creds_from_library.sh 从资料库拉取；本机请手动导入凭证"
-  fi
-  MARKER="$DIR/config/.extract-$(date +%F)"
-  if mkdir "$MARKER" 2>/dev/null; then
-    log "未找到凭证，自动启动初始化：请在 WorkBuddy 中完成登录，脚本会自动捕获凭证"
-    notify "首次使用：请在打开的 WorkBuddy 中登录，完成后签到将自动进行"
-    if bash "$DIR/scripts/extract_token.sh" >>"$LOG" 2>&1; then
-      log "初始化成功，继续签到"
-      exec bash "$0" "$@"
-    fi
-    fail "初始化未完成（5 分钟内未登录），明天会自动重试，或手动运行 scripts/extract_token.sh"
-  fi
-  fail "缺少 config/token，今日已尝试过初始化；请运行 scripts/extract_token.sh"
-fi
+# 缺少凭证时直接停止，不启动客户端。
+[ -s "$TOKEN_FILE" ] || fail "缺少 config/token，请先使用自己的本机凭证工具或从个人资料库导入"
 TOKEN=$(cat "$TOKEN_FILE")
 WB_UID=$(cat "$UID_FILE" 2>/dev/null || true)
 [ -n "$WB_UID" ] || fail "缺少 config/user_id"
@@ -72,10 +57,10 @@ import sys, json, base64
 p = '$TOKEN'.split('.')[1]
 p += '=' * (-len(p) % 4)
 print(json.loads(base64.urlsafe_b64decode(p))['exp'])
-" 2>/dev/null) || fail "token 格式异常，请重新提取"
+" 2>/dev/null) || fail "token 格式异常，请使用自己的本机凭证工具更新凭证"
 NOW=$(date +%s)
 # token 已过期或 3 天内将过期：自动续期
-# 优先用本地 refresh token 直接调接口（不碰 App）；失败才走 extract_token.sh 读本地凭证文件兜底
+# 只用已配置的 refresh token 续期；失败后停止。
 if [ $((EXP - NOW)) -lt 259200 ]; then
   if [ "${WB_REFRESH_TRIED:-0}" != "1" ] && [ "${WB_ALLOW_AUTO_REFRESH:-1}" != "0" ]; then
     log "token 将于 $(fmtdate "$EXP") 过期，尝试自动续期..."
@@ -83,14 +68,9 @@ if [ $((EXP - NOW)) -lt 259200 ]; then
       log "已通过 refresh token 续期"
       exec env WB_REFRESH_TRIED=1 bash "$0" "$@"
     fi
-    log "refresh token 续期失败，尝试读取本地凭证文件重建..."
-    if bash "$DIR/scripts/extract_token.sh" >>"$LOG" 2>&1; then
-      log "凭证重建成功"
-      exec env WB_REFRESH_TRIED=1 bash "$0" "$@"
-    fi
-    fail "token 自动续期失败，请打开 WorkBuddy 确认登录态后手动运行 scripts/extract_token.sh"
+    fail "token 自动续期失败，请使用自己的本机凭证工具更新凭证"
   fi
-  fail "token 已过期（$(fmtdate "$EXP")），请运行 scripts/extract_token.sh 重新提取"
+  fail "token 已过期（$(fmtdate "$EXP")），请使用自己的本机凭证工具更新凭证"
 fi
 
 api() { # $1=path；网络失败/5xx 重试 3 次（间隔 5s、15s），业务错误不重试
@@ -144,12 +124,9 @@ if [ "$RESULT" = "STATUS_ERR" ]; then
       if bash "$DIR/scripts/refresh_token.sh" >>"$LOG" 2>&1; then
         exec env WB_REFRESH_TRIED=1 bash "$0" "$@"
       fi
-      if bash "$DIR/scripts/extract_token.sh" >>"$LOG" 2>&1; then
-        exec env WB_REFRESH_TRIED=1 bash "$0" "$@"
-      fi
-      fail "token 失效且自动续期失败，请打开 WorkBuddy 确认登录态后手动运行 scripts/extract_token.sh"
+      fail "token 失效且自动续期失败，请使用自己的本机凭证工具更新凭证"
     fi
-    fail "token 已失效（${ACTIVE}），请运行 scripts/extract_token.sh 重新提取"
+    fail "token 已失效（${ACTIVE}），请使用自己的本机凭证工具更新凭证"
   fi
   fail "查询状态失败：$ACTIVE"
 fi

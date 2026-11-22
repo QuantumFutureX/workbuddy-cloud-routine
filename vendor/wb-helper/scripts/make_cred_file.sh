@@ -1,4 +1,5 @@
 #!/bin/bash
+# Modified by wb cloud routine: remove local credential acquisition and keep runtime refresh.
 # 生成待上传到资料库（Library）的凭证文件（本机客户端用）
 # 文件内容两行：第 1 行为中文警告；第 2 行为 WB1:<base64>（与 export_creds.sh 同格式）
 # 文件名同样带警告语（资料库里浏览即可见，充分提醒），并含稳定标识 sandbox-creds-WB2 供沙盒端匹配
@@ -30,8 +31,7 @@ PY="$(command -v python3 || command -v python || command -v py)"
 # 前置检查：三个凭证文件必须齐全且非空，否则无从打包（缺任何一个都提示先提取）
 for f in token user_id refresh_token; do
   [ -s "$CONFIG_DIR/$f" ] || {
-    echo "==> 缺少 ${CONFIG_DIR}/${f}：凭证不完整，请先在装有 WorkBuddy 的本机运行 scripts/extract_token.sh" >&2
-    echo "==> （新版客户端为加密存储时 extract_token.sh 会明确提示，改走浏览器获取 + scripts/import_manual.sh）" >&2
+    echo "==> 缺少 ${CONFIG_DIR}/${f}：凭证不完整，请先使用自己的本机凭证工具准备配置" >&2
     exit 1
   }
 done

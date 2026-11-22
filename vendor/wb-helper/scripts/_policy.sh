@@ -1,4 +1,5 @@
 #!/bin/bash
+# Modified by wb cloud routine: remove local credential acquisition and keep runtime refresh.
 # 运行策略 · 统一读取 config/policy.env（本地安全加固层，非上游文件）
 # 目的：把「危险 / 消耗性动作」从默认开启改为默认关闭，需要用户显式放开才执行。
 # 设计：policy.env 是纯文本 key=value，只用 sed 解析，**绝不 source / eval**，避免被当成代码执行。
@@ -42,11 +43,9 @@ WB_ALLOW_AUTO_REFRESH="${WB_ALLOW_AUTO_REFRESH:-$(_polget WB_ALLOW_AUTO_REFRESH)
 WB_ALLOW_AUTO_REFRESH="${WB_ALLOW_AUTO_REFRESH:-1}"
 
 # 2) 凭证自取（强制重启 WorkBuddy + 开放本机 9229 调试口）——默认关闭
-WB_ALLOW_SELF_FETCH="${WB_ALLOW_SELF_FETCH:-$(_polget WB_ALLOW_SELF_FETCH)}"
-WB_ALLOW_SELF_FETCH="${WB_ALLOW_SELF_FETCH:-0}"
 
 # 3) 凭证上传资料库（凭证离开本机）——默认关闭
 WB_ALLOW_UPLOAD_CREDS="${WB_ALLOW_UPLOAD_CREDS:-$(_polget WB_ALLOW_UPLOAD_CREDS)}"
 WB_ALLOW_UPLOAD_CREDS="${WB_ALLOW_UPLOAD_CREDS:-0}"
 
-export WB_ALLOW_AUTO_REFRESH WB_ALLOW_SELF_FETCH WB_ALLOW_UPLOAD_CREDS
+export WB_ALLOW_AUTO_REFRESH WB_ALLOW_UPLOAD_CREDS

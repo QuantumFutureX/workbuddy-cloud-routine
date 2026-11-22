@@ -1,8 +1,10 @@
 {
   "repository": "https://github.com/ruilin365/WorkBuddy-helper",
-  "version": "1.8.4",
+  "upstreamVersion": "1.8.4",
+  "bundledVersion": "1.8.4-local.1",
   "commit": "e5c9419bb8aebc3f1d3653bed5d96b50d2d371ea",
-  "tree": "763aa3a0bbb8d79a8ec5e99372af0ae903073c4d",
+  "upstreamTree": "763aa3a0bbb8d79a8ec5e99372af0ae903073c4d",
   "license": "Apache-2.0",
-  "modified": false
+  "modified": true,
+  "changes": "Remove desktop credential acquisition, the related manual fallback and all calls to them. Preserve cloud credential import, refresh and check-in."
 }

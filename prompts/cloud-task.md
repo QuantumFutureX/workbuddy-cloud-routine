@@ -5,7 +5,7 @@
 ```text
 为我当前这个 WorkBuddy 账号设置每天 05:00 和 13:00 的两条云端任务，使用我的本地时区。已有这两个时段的任务就更新，不要重复创建。两个任务使用以下相同的运行步骤：
 
-1. 使用 WorkBuddy 资料库能力，通过 list-nodes 列出我本人「我的资料」个人空间根目录；不要用全库搜索。找到名称严格匹配 wb-helper-local-bootstrap-v<版本> 的 drive/.txt 文件（标题可能省略 .txt），按版本号的数字段选最新版。核对根目录有同版本且唯一的 wb-helper-local-bundle-v<版本>，记下该 bundle 节点。找不到、同版本重名或账号空间无法确认时停止。取 bootstrap 的临时下载地址，立即保存为临时文件，然后用 Bash 执行。不要在回执里输出下载地址，不从 GitHub Raw、镜像或其他空间取文件。
+1. 使用 WorkBuddy 资料库能力，通过 list-nodes 列出我本人「我的资料」个人空间根目录；不要用全库搜索。找到唯一一对 wb-helper-local-bootstrap-v1.8.4-local.1 和 wb-helper-local-bundle-v1.8.4-local.1 的 drive/.txt 文件（标题可能省略 .txt），记下该 bundle 节点。缺失、重名或账号空间无法确认时停止。取该 bootstrap 的临时下载地址，立即保存为临时文件，然后用 Bash 执行。不要在回执里输出下载地址，不从 GitHub Raw、镜像或其他空间取文件。
 
 2. 检查 bootstrap 的返回值和安装结果，确认其报告的 version 和使用节点与第 1 步完全一致。退出失败、回退到另一节点、出现缺少 SHA-256 警告或结果不明确时停止。然后执行：
    bash "$HOME/.workbuddy/skills/wb-helper/scripts/check_integrity.sh"

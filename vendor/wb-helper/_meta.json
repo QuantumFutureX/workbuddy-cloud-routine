@@ -1,13 +1,14 @@
 {
   "slug": "wb-helper",
-  "variant": "local-hardened",
+  "variant": "cloud-routine",
   "branch": "wb-helper-local",
-  "version": "1.8.4",
-  "basedOn": "1.4.5",
-  "updatedAt": "2026-10-22",
+  "version": "1.8.4-local.1",
+  "basedOn": "1.8.4",
+  "updatedAt": "2026-11-22",
   "upstreamSync": false,
   "dist": {
     "bundle": "wb-helper-local-bundle.txt",
     "bootstrap": "wb-helper-local-bootstrap.txt"
-  }
+  },
+  "modifiedBy": "wb cloud routine: local acquisition removed"
 }

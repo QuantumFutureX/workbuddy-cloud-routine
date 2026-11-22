@@ -1,11 +1,12 @@
 #!/bin/bash
+# Modified by wb cloud routine: remove local credential acquisition and keep runtime refresh.
 # 第零步 · 本地凭证复用检查（最高优先级：有可用凭证就不重新获取）
 # 判定：
 #   config/ 三件套齐全 且 token 剩余有效期 > 1 天            → exit 0（直接用）
 #   三件套齐全 但 token 临期/过期                             → 自动调 refresh_token.sh 在线续期，
 #                                                               成功 exit 0；失败 exit 1（refresh 已死）
 #   缺件 / token 非法                                        → exit 1（需走获取阶梯）
-# 用法: check_local_creds.sh   （Agent 在extract/self_fetch/浏览器 之前必调）
+# 用法: check_local_creds.sh   （Agent 在上传前检查）
 set -u
 
 SELF="${BASH_SOURCE[0]:-$0}"
@@ -49,5 +50,5 @@ if bash "$DIR/scripts/refresh_token.sh" >/dev/null 2>&1; then
 fi
 
 echo "==> 在线续期失败（refresh_token 很可能已失效）：需重新获取凭证" >&2
-echo "==> 依次尝试：extract_token.sh → self_fetch 阶梯 → 浏览器 import_manual.sh" >&2
+echo "==> 请使用自己的本机凭证工具更新凭证" >&2
 exit 1

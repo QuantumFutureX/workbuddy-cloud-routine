@@ -1,4 +1,5 @@
 #!/bin/bash
+# Modified by wb cloud routine: remove local credential acquisition and keep runtime refresh.
 # WorkBuddy 成长计划连续天数奖励【只读检查】（profile/growth-center）
 # 作用：查询 streak 接口的 redemption_status，报告 7d/14d/28d 梯队状态。
 #       兑换能力已从代码中物理删除：不存在 redeem 请求、不存在 payload 构造，
@@ -57,11 +58,10 @@ import json, base64
 p = '$TOKEN'.split('.')[1]
 p += '=' * (-len(p) % 4)
 print(json.loads(base64.urlsafe_b64decode(p))['exp'])
-" 2>/dev/null) || fail "token 格式异常，请重新提取"
+" 2>/dev/null) || fail "token 格式异常，请使用自己的本机凭证工具更新凭证"
 NOW=$(date +%s)
 # token 已过期或 3 天内将过期：自动续期
-# 优先用保存的 refresh token 直接调接口（不碰 App）；失败才走 extract_token.sh 读本地凭证文件兜底
-EXTRACT="$DIR/scripts/extract_token.sh"
+# 只用已配置的 refresh token 续期；失败后停止。
 REFRESH="$DIR/scripts/refresh_token.sh"
 if [ $((EXP - NOW)) -lt 259200 ]; then
   if [ "${WB_REFRESH_TRIED:-0}" != "1" ] && [ "${WB_ALLOW_AUTO_REFRESH:-1}" != "0" ]; then
@@ -70,13 +70,9 @@ if [ $((EXP - NOW)) -lt 259200 ]; then
       log "已通过 refresh token 续期"
       exec env WB_REFRESH_TRIED=1 bash "$0" "$@"
     fi
-    if [ -f "$EXTRACT" ] && bash "$EXTRACT" >>"$LOG" 2>&1; then
-      log "凭证重建成功"
-      exec env WB_REFRESH_TRIED=1 bash "$0" "$@"
-    fi
-    fail "token 自动续期失败，请打开 WorkBuddy 确认登录态后手动运行 scripts/extract_token.sh"
+    fail "token 自动续期失败，请使用自己的本机凭证工具更新凭证"
   fi
-  fail "token 已过期（$(fmtdate "$EXP")），请运行 scripts/extract_token.sh 重新提取"
+  fail "token 已过期（$(fmtdate "$EXP")），请使用自己的本机凭证工具更新凭证"
 fi
 
 api() { # $1=path（GET）；网络失败/5xx 重试 3 次，业务错误不重试
@@ -131,12 +127,9 @@ handle_err() { # $1=错误消息；识别 token 失效走续期链路，其余�
       if [ -f "$REFRESH" ] && bash "$REFRESH" >>"$LOG" 2>&1; then
         exec env WB_REFRESH_TRIED=1 bash "$0" "$@"
       fi
-      if [ -f "$EXTRACT" ] && bash "$EXTRACT" >>"$LOG" 2>&1; then
-        exec env WB_REFRESH_TRIED=1 bash "$0" "$@"
-      fi
-      fail "token 失效且自动续期失败，请打开 WorkBuddy 确认登录态后手动运行 scripts/extract_token.sh"
+      fail "token 失效且自动续期失败，请使用自己的本机凭证工具更新凭证"
     fi
-    fail "token 已失效（${msg}），请运行 scripts/extract_token.sh 重新提取"
+    fail "token 已失效（${msg}），请使用自己的本机凭证工具更新凭证"
   fi
   fail "查询奖励状态失败：$msg"
 }
