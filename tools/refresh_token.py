@@ -1,25 +1,26 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""refresh_token.py —— 在你自己的电脑上运行，把 WorkBuddy 登录态导出成 GitHub Secret。
+"""refresh_token.py —— 从本机 WorkBuddy 登录态取得凭证并写入本地配置。
 
 云端 runner 没有本机登录态，也无法解密 Electron safeStorage 保护的凭据；
-因此 token 必须由本机脚本导出，再写入仓库 Secret（绝不进仓库、绝不进日志）。
+因此 token 必须由本机脚本解密，再写入 wb-helper 的本机配置。
 
 用法：
-    python refresh_token.py                       # 打印 token + 手动配置指引
-    python refresh_token.py --gh-repo OWNER/REPO  # 有 gh CLI 时直接写入 Secret
-                                                  # 没有 gh 则打印 token + 手动配置指引
+    python tools/refresh_token.py
+    python tools/refresh_token.py --replace
 （打包成 refresh_token.exe 后用法相同，双击运行等价于无参数形式）
 
 安全约定：
-  - 明文 token 只出现在本进程内存与最终那一次目标位置；
+  - 明文 token 只出现在本进程内存与本机目标配置；
   - 命令行参数、环境变量、日志均不含明文 token；
-  - 不写临时 token 文件。
+  - 写入工具只在配置目录暂存文件，完成后立即替换到最终路径。
 """
 
 import base64
+from importlib.util import module_from_spec, spec_from_file_location
 import json
 import os
+from pathlib import Path
 import re
 import subprocess
 import sys
@@ -32,8 +33,8 @@ AUTH_TIMEOUT = 120.0
 # 冷启动的代价已经付过，重启反而要重新付一次，所以宁可继续等。
 AUTH_TIMEOUT_SLICE = 45.0
 AUTH_TIMEOUT_STEP = 2.0
-INPUT_LIMIT = 65536
-OUTPUT_LIMIT = 65536
+INPUT_LIMIT = 131072
+OUTPUT_LIMIT = 131072
 TOKEN_RE = re.compile(r"[A-Za-z0-9._~+/-]+=*")
 
 # 固定代码只出现在 argv；加密信封走 stdin，构建材料不出本进程。
@@ -41,7 +42,7 @@ TOKEN_RE = re.compile(r"[A-Za-z0-9._~+/-]+=*")
 AUTH_HELPER_JS = r"""
 'use strict';
 const crypto = require('crypto');
-const inputLimit = 65536;
+const inputLimit = 131072;
 const failure = reason => { throw {reason}; };
 const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 function base64(value, length) {
@@ -134,7 +135,14 @@ process.stdin.on('end', () => {
       if (!crypto.getCiphers().includes('aes-256-gcm')) failure('RUNTIME_UNAVAILABLE');
       reply({ok: true, electron: process.versions.electron || 'unknown'});
     } else if (request.operation === 'decrypt') {
-      reply({ok: true, accessToken: decrypt(decode(request.value))});
+      if (!object(request.values)) failure('HELPER_PROTOCOL');
+      const tokens = {};
+      for (const key of Object.keys(request.values)) {
+        if (key !== 'accessToken' && key !== 'refreshToken') failure('HELPER_PROTOCOL');
+        tokens[key] = decrypt(decode(request.values[key]));
+      }
+      if (!Object.keys(tokens).length) failure('HELPER_PROTOCOL');
+      reply({ok: true, tokens});
     } else failure('HELPER_PROTOCOL');
   } catch (e) {
     const reasons = ['INVALID_FORMAT','UNSUPPORTED_ENVELOPE','RUNTIME_UNAVAILABLE',
@@ -223,22 +231,27 @@ def _registry_runtime():
 
 
 def run_helper(exe, request):
-    """所有管道与超时都有界；异常中绝不含捕获的数据。
+    """调用有总时限，告警输出有上限；异常中绝不含捕获的数据。
 
     超时策略：不因一次等待超时就杀掉助手进程。Electron 冷启动可能要几十秒，
     杀掉重启等于把已经付过的冷启动代价重来一遍。因此首轮超时后改为
     「继续等同一个进程、每轮把等待上限翻倍」，直到用满总时限 AUTH_TIMEOUT。
     """
     data = json.dumps(dict(request, version=1), ensure_ascii=True).encode("ascii")
+    if len(data) > INPUT_LIMIT:
+        raise SystemExit("解密助手输入超限")
     env = {k: v for k, v in os.environ.items()
            if not k.upper().startswith(("NODE_", "ELECTRON_", "WORKBUDDY_"))}
     env["ELECTRON_RUN_AS_NODE"] = "1"
-    proc = subprocess.Popen(
-        [exe, "-e", AUTH_HELPER_JS],
-        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-        env=env, shell=False,
-        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-    )
+    try:
+        proc = subprocess.Popen(
+            [exe, "-e", AUTH_HELPER_JS],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            env=env, shell=False,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+    except OSError:
+        raise SystemExit("无法启动 WorkBuddy 解密助手") from None
     deadline = time.monotonic() + AUTH_TIMEOUT
     wait = min(AUTH_TIMEOUT_SLICE, AUTH_TIMEOUT)
     sent = False
@@ -267,51 +280,71 @@ def run_helper(exe, request):
         reply = json.loads(out.decode("utf-8"))
     except (ValueError, UnicodeError):
         raise SystemExit("解密助手返回无效结果")
+    if not isinstance(reply, dict):
+        raise SystemExit("解密助手返回无效结果")
     if reply.get("ok") is not True:
         raise SystemExit("解密失败：" + str(reply.get("reason", "UNKNOWN")))
     return reply
 
 
 def load_session(path):
-    with open(path, "r", encoding="utf-8") as f:
-        return json.load(f)
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            session = json.load(f)
+    except OSError:
+        raise SystemExit("无法读取 WorkBuddy 凭据文件") from None
+    except (ValueError, UnicodeError):
+        raise SystemExit("WorkBuddy 凭据文件不是有效 JSON") from None
+    if not isinstance(session, dict):
+        raise SystemExit("WorkBuddy 凭据文件格式异常")
+    return session
 
 
 def main():
     args = sys.argv[1:]
     if args not in ([], ["--replace"]):
-        raise SystemExit("用法：refresh_token.py [--replace]")
+        raise SystemExit("用法：python tools/refresh_token.py [--replace]")
 
     auth_file = find_auth_file()
     if not auth_file:
         raise SystemExit("未找到凭据文件，请设置 WORKBUDDY_AUTH_FILE")
     session = load_session(auth_file)
-    token = session.get("auth", {}).get("accessToken")
+    auth = session.get("auth")
+    if not isinstance(auth, dict):
+        raise SystemExit("凭据文件缺少 auth，请先在 WorkBuddy 登录")
+
+    token = auth.get("accessToken")
     if not token:
         raise SystemExit("凭据文件缺少 accessToken，请先在 WorkBuddy 登录")
 
+    refresh_token = auth.get("refreshToken")
+    if not refresh_token:
+        raise SystemExit("凭据文件缺少 refreshToken，请先在 WorkBuddy 登录")
+
+    encrypted = {}
     if not isinstance(token, str):
+        encrypted["accessToken"] = token
+    if not isinstance(refresh_token, str):
+        encrypted["refreshToken"] = refresh_token
+    if encrypted:
         exe = find_runtime()
         sys.stderr.write("凭据为加密信封，正在通过本机客户端解密…\n")
-        token = run_helper(exe, {"operation": "decrypt", "value": token})["accessToken"]
+        reply = run_helper(exe, {"operation": "decrypt", "values": encrypted})
+        decrypted = reply.get("tokens")
+        if not isinstance(decrypted, dict):
+            raise SystemExit("解密助手返回无效结果")
+        token = decrypted.get("accessToken", token)
+        refresh_token = decrypted.get("refreshToken", refresh_token)
 
     if not (isinstance(token, str) and TOKEN_RE.fullmatch(token)):
         raise SystemExit("token 格式异常")
-
-    refresh_token = session.get("auth", {}).get("refreshToken")
-    if not refresh_token:
-        raise SystemExit("凭据文件缺少 refreshToken，请先在 WorkBuddy 登录")
-    if not isinstance(refresh_token, str):
-        if "exe" not in locals():
-            exe = find_runtime()
-        sys.stderr.write("正在通过本机客户端解密 refresh token…\n")
-        refresh_token = run_helper(exe, {"operation": "decrypt", "value": refresh_token})["accessToken"]
     if not (isinstance(refresh_token, str) and TOKEN_RE.fullmatch(refresh_token)):
         raise SystemExit("refresh token 格式异常")
 
-    from importlib.util import module_from_spec, spec_from_file_location
-
-    spec = spec_from_file_location("wb_local_credential_writer", r"C:\Users\29325\Documents\ChatGPT\探索更多可能\workbuddy-cloud-routine\tools\write_wb_credentials.py")
+    writer_path = Path(__file__).resolve().with_name("write_wb_credentials.py")
+    if not writer_path.is_file():
+        raise SystemExit("找不到 wb云端日常的本机凭证写入工具")
+    spec = spec_from_file_location("wb_local_credential_writer", writer_path)
     if spec is None or spec.loader is None:
         raise SystemExit("找不到 wb云端日常的本机凭证写入工具")
     writer = module_from_spec(spec)
@@ -324,8 +357,9 @@ def main():
         raise SystemExit("本机凭证写入失败，请检查配置目录、账号和凭证有效期") from None
     print("已写入本机配置：token、refresh_token、user_id。未显示或上传凭证值。")
 
+
 def _pause_if_frozen():
-    """打包成 exe 被双击运行时，结束前停一下，让用户来得及复制输出。"""
+    """打包成 exe 被双击运行时，结束前停一下，让用户来得及查看结果。"""
     if not getattr(sys, "frozen", False):
         return
     try:
