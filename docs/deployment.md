@@ -32,7 +32,7 @@ cd "$HOME/.workbuddy/skills/wb-helper"
 bash scripts/check_integrity.sh
 ```
 
-## 2. 确认本机凭证可用
+## 2. 准备本机凭证
 
 从技能目录先做不续期的本机检查：
 
@@ -40,15 +40,21 @@ bash scripts/check_integrity.sh
 WB_ALLOW_AUTO_REFRESH=0 bash scripts/check_local_creds.sh
 ```
 
-通过就复用。失败时，使用自己已验证的本机程序准备两种凭证。这个仓库不负责在客户端取证、解密或重启 WorkBuddy。既有云端任务在运行时，不要同时在本机和云端各自续期同一份凭证；续期会轮换 refresh token。
+通过就复用。失败时，在项目根目录运行本项目附带的本机凭证工具：
 
-若自己的程序找不到 WorkBuddy，可先从快捷方式的「打开文件所在的位置」确认安装目录；Agent 只需询问大致文件夹，例如「D 盘 Apps 里的 WorkBuddy 文件夹」。access token 用于签到，refresh token 用于续期；缺一项就先停在本机准备阶段。
+```bash
+python tools/refresh_token.py
+```
 
-### 从已有的本机凭证来源导入
+工具会定位当前用户的 WorkBuddy 凭据与客户端，在同一个受控进程中解密 access token 和 refresh token，并调用 [write_wb_credentials.py](../tools/write_wb_credentials.py) 写入本机技能配置。脚本不显示 token，也不重启 WorkBuddy。既有云端任务在运行时，不要同时在本机和云端各自续期同一份凭证；续期会轮换 refresh token。
 
-如果获授权的本机程序已经在内存里拿到了两种 token，可调用本仓库 [write_wb_credentials.py](../tools/write_wb_credentials.py) 的 `write_credentials(access_token, refresh_token)`，取代原来打印 token 的代码。也可由本机程序通过标准输入传给 `python tools/write_wb_credentials.py`：JSON 键为 `access_token`、`refresh_token`，`user_id` 可省略（默认用 access token 的 `sub`）。不要把实际值粘贴进命令或聊天。写入工具不联网，不负责登录、获取或解密凭证；如果还没有有效的两种 token，在这一步停止，不生成或上传不完整的凭证文件。
+已有同账号配置需要更新时，先暂停云端任务中可能发生的续期，再运行 `python tools/refresh_token.py --replace`。工具会拒绝覆盖另一账号的配置。若找不到 WorkBuddy，可先从快捷方式的「打开文件所在的位置」确认安装目录；Agent 只需询问大致文件夹，例如「D 盘 Apps 里的 WorkBuddy 文件夹」，再通过 `WORKBUDDY_EXE` 指定客户端路径。找不到凭据文件时可通过 `WORKBUDDY_AUTH_FILE` 指定。access token 用于签到，refresh token 用于续期；缺一项或解密失败就停在本机准备阶段。
 
 默认写入 `~/.workbuddy/skills/wb-helper/config/` 下的 `token`、`refresh_token` 和 `user_id`，不显示凭证内容。已有文件时默认停止；要更新同账号凭证，先暂停并行续期，明确指定 `--replace`（函数参数为 `replace=True`）。Windows 应使用当前用户私有目录及权限；不要指定共享目录。写完再执行本节开头的检查，确认可用后进入第三步。
+
+### 从已有的本机凭证来源导入（备用）
+
+如果获授权的本机程序已经在内存里拿到了两种 token，也可直接调用 [write_wb_credentials.py](../tools/write_wb_credentials.py) 的 `write_credentials(access_token, refresh_token)`。也可由本机程序通过标准输入传给 `python tools/write_wb_credentials.py`：JSON 键为 `access_token`、`refresh_token`，`user_id` 可省略（默认用 access token 的 `sub`）。不要把实际值粘贴进命令或聊天。写入工具不联网，不负责登录、获取或解密凭证。
 
 ## 3. 打包、上传和复查
 
@@ -86,6 +92,6 @@ Access token 和 refresh token 等同登录凭证。不要粘贴到对话、发�
 | 旧提示词报 GitHub Raw 502 | 确认本人资料库已有本版 1.8.4-local.1 的配套文件和有效凭证，再替换两条任务的提示词。若只有旧版包，则先上传本版。 |
 | 找不到同版本的引导脚本和安装包 | 检查根目录、文件类型、版本号和重名节点。补齐一致的一对后再运行。 |
 | 安装阶段或完整性检查失败 | 停在安装阶段，不读凭证、不运行签到；先核对包来源和版本。 |
-| 签到阶段提示凭证无效、会话失效或需要重新登录 | 恢复本人登录，用自己的本机程序准备新凭证，再替换个人资料库中的失效凭证。 |
+| 签到阶段提示凭证无效、会话失效或需要重新登录 | 恢复本人登录，重新运行 `python tools/refresh_token.py --replace`，检查通过后替换个人资料库中的失效凭证。 |
 
 上游 1.8.4 的 bootstrap 在 bundle 含 SHA-256 元数据时校验压缩载荷，元数据缺失时会警告后跳过。应使用从核对过的上游副本正常生成的配套文件；云端见到缺哈希或完整性异常不得继续签到。安装后的 `check_integrity.sh` 是上游的安装检查，不是对 bootstrap 自身的来源认证。
