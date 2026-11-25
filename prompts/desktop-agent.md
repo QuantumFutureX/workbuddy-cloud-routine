@@ -7,7 +7,7 @@
 
 1. 准备本机技能。参考项目 https://github.com/QuantumFutureX/workbuddy-cloud-routine 的 docs/deployment.md。只复用完整的本项目版本 1.8.4-local.1；运行 check_integrity.sh 确认。旧版先完整备份，再把本项目 vendor/wb-helper 中的 1.8.4-local.1 安装到干净的技能目录，仅迁移我自己的配置，不带回旧脚本。若无法访问私有仓库，请我提供本项目下载并解压的目录，不要求我提供 GitHub 凭证。
 
-2. 检查本机凭证。在技能目录先运行 WB_ALLOW_AUTO_REFRESH=0 bash scripts/check_local_creds.sh。已有可用凭证则继续。不主动续期。缺少或无效时，请我从自己获授权的本机来源准备 access token 和 refresh token；本项目不从客户端自动取证、解密或重启 WorkBuddy，不要为这一步另行下载凭证脚本。如需确认安装位置，只问我 WorkBuddy 大致装在哪个文件夹。已在内存中获得两种 token 时，可以用本项目 tools/write_wb_credentials.py 的写入函数导入。不要让我在对话中发凭证。如果还没有可用凭证，告诉我已完成的安装步骤，并停在这里；不要生成或上传凭证文件。写入后重新检查通过才继续。
+2. 检查并准备本机凭证。在技能目录先运行 WB_ALLOW_AUTO_REFRESH=0 bash scripts/check_local_creds.sh。已有可用凭证则继续；不主动续期。缺少或无效时，在本项目根目录运行 python tools/refresh_token.py，用本项目的解密脚本从当前已登录的 WorkBuddy 客户端取得 access token 和 refresh token，并写入本机技能配置。脚本会自动探测凭据文件和 WorkBuddy 客户端；找不到时，只问我 WorkBuddy 大致安装在哪个文件夹，并通过脚本支持的 WORKBUDDY_EXE、WORKBUDDY_AUTH_FILE 环境变量重试。若已有同账号配置需要更新，先暂停云端任务中可能发生的续期，再运行 python tools/refresh_token.py --replace。脚本不得回显 token，不打开或读取已写入的凭证文件，不把 token 写入命令行、对话、日志或仓库。解密或写入失败时，只报告脱敏原因并停在本步；不要改用未知脚本，也不要重启 WorkBuddy。写入后重新运行 WB_ALLOW_AUTO_REFRESH=0 bash scripts/check_local_creds.sh，通过后才继续。
 
 3. 打包上传。先运行 bash scripts/make_cred_file.sh，再运行 bash scripts/pack_bundle.sh。生成成功后，在对话里单独对我提醒一次：
 「Access token 和 refresh token 等同登录凭证，请勿发给他人、粘贴到聊天或提交到仓库。本次部署只会将凭证文件上传到你本人 WorkBuddy 的『我的资料』个人空间，供云端签到和续期使用。」
